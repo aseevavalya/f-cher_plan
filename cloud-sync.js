@@ -148,8 +148,10 @@
       localStorage.setItem(baseKey, JSON.stringify({ userId, revision, snapshot: stored }));
       showConflict(null);
       status.textContent = `Синхронизировано · ${account.email}`;
-    } catch {
-      status.textContent = "Синхронизация недоступна. Изменения сохранены в этом браузере.";
+    } catch (error) {
+      status.textContent = error?.code === "PGRST205"
+        ? "В Supabase не найдена таблица плана. Выполни supabase/plan.sql в SQL Editor. Изменения сохранены в этом браузере."
+        : "Синхронизация недоступна. Изменения сохранены в этом браузере.";
     } finally {
       running = retry.disabled = useLocal.disabled = useRemote.disabled = logout.disabled = false;
       if (queued) {
