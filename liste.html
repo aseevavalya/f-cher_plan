@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bachelor Informatik — Studienplan</title>
+  <style>
+    :root{
+      --bg:#e9eef5;
+      --card:#edf2f8;
+      --text:#243247;
+      --muted:#718096;
+      --blue:#4f7cff;
+      --green:#3dbb7d;
+      --orange:#f2a84b;
+      --violet:#8c6df2;
+      --shadow-dark:rgba(141,154,177,.42);
+      --shadow-light:rgba(255,255,255,.92);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,Segoe UI,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .page{
+      max-width:1400px;
+      margin:0 auto;
+      padding:20px;
+    }
+    .hero, .semester-card, .summary{
+      background:var(--card);
+      border-radius:28px;
+      box-shadow: 12px 12px 28px var(--shadow-dark),
+                  -12px -12px 28px var(--shadow-light);
+    }
+    .hero{
+      padding:20px 24px;
+      margin-bottom:20px;
+    }
+    .hero-top{
+      display:flex;
+      gap:20px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    h1{margin:0;font-size:clamp(26px,3vw,38px)}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:5px}
+    .overall{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(120px,1fr));
+      gap:12px;
+      width:min(100%,680px);
+    }
+    .stat{
+      padding:12px;
+      border-radius:18px;
+      text-align:center;
+      box-shadow: inset 5px 5px 12px rgba(141,154,177,.24),
+                  inset -5px -5px 12px rgba(255,255,255,.84);
+    }
+    .stat strong{display:block;font-size:23px}
+    .stat span{font-size:11px;color:var(--muted)}
+    .progress-wrap{
+      margin-top:15px;
+    }
+    .progress-bar{
+      height:14px;border-radius:999px;overflow:hidden;
+      box-shadow: inset 4px 4px 8px rgba(141,154,177,.28),
+                  inset -4px -4px 8px rgba(255,255,255,.9);
+    }
+    .progress-fill{
+      height:100%;
+      width:0;
+      border-radius:999px;
+      background:linear-gradient(90deg,var(--blue),var(--violet));
+      transition:width .3s ease;
+    }
+    .progress-label{
+      margin-top:5px;
+      display:flex;justify-content:space-between;
+      color:var(--muted);font-size:11px;
+    }
+    .legend{
+      display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;
+      color:var(--muted);font-size:11px;
+    }
+    .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:16px;
+    }
+    .semester-card{
+      display:flex;
+      flex-direction:column;
+      padding:16px;
+    }
+    .semester-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:12px;
+    }
+    .semester-head h2{margin:0;font-size:19px}
+    .semester-meta{color:var(--muted);font-size:11px;margin-top:3px}
+    .lp-badge{
+      padding:8px 10px;border-radius:13px;font-size:12px;font-weight:700;
+      box-shadow: 6px 6px 14px var(--shadow-dark),
+                  -6px -6px 14px var(--shadow-light);
+      white-space:nowrap;
+    }
+    .module{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      align-items:center;
+      padding:11px 10px;
+      margin:5px 0;
+      border-radius:14px;
+      background:var(--category-bg);
+      box-shadow:3px 3px 7px rgba(141,154,177,.16),
+                 -3px -3px 7px rgba(255,255,255,.55);
+    }
+    .category-core{--category-bg:#e5ebf3}
+    .category-math{--category-bg:#ebe7f1}
+    .category-practice{--category-bg:#e4eee9}
+    .category-application{--category-bg:#f0ebe3}
+    .category-technical{--category-bg:#e2ecee}
+    .category-foundations{--category-bg:#eee6e9}
+    .category-minor{--category-bg:#efede3}
+    .category-final{--category-bg:#e7e8f0}
+    .module{position:relative}
+    .module > div:first-child{width:100%;padding-right:28px}
+    .module-actions{position:absolute;right:5px;top:5px;z-index:2}
+    .module-actions[open]{z-index:3}
+    .module-actions summary{list-style:none;cursor:pointer;padding:2px 10px;font-size:22px;border-radius:8px}
+    .module-actions summary::-webkit-details-marker{display:none}
+    .module-menu{position:absolute;right:0;top:32px;min-width:160px;padding:6px;background:var(--card);border-radius:12px;box-shadow:0 6px 20px var(--shadow-dark)}
+    .module-menu button{display:block;width:100%;text-align:left;box-shadow:none;padding:10px;border-radius:8px}
+    .module-menu button:hover{background:var(--bg)}
+    .module-menu .delete{color:#b34242}
+    .modules{margin-bottom:16px}
+    dialog select{display:block;width:100%;margin-top:7px;font:inherit}
+    dialog{width:min(440px,calc(100% - 32px));border:0;border-radius:24px;background:var(--card);color:var(--text);padding:24px;box-shadow:0 20px 60px var(--shadow-dark)}
+    dialog::backdrop{background:rgba(36,50,71,.35)}
+    dialog h2{margin-top:0;font-size:21px}
+    dialog label{display:block;margin:16px 0;font-size:13px}
+    dialog input{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #bdc8d8;border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
+    dialog .controls{justify-content:flex-end;margin-top:22px}
+    .primary{background:var(--blue);color:white}
+    :focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+    .module[draggable="true"]{cursor:grab}
+    .module[draggable="true"]:active{cursor:grabbing}
+    .module.dragging{opacity:.35}
+    .module-ghost{
+      opacity:.42;
+      filter:saturate(.45);
+      box-shadow:inset 3px 3px 7px rgba(141,154,177,.18),
+                 inset -3px -3px 7px rgba(255,255,255,.48);
+    }
+    .module-ghost .module-name{text-decoration:line-through}
+    .ghost-note{font-size:9px;color:var(--muted);margin-top:4px}
+    .semester-card.drop-target{
+      outline:2px dashed rgba(79,124,255,.38);
+      outline-offset:-7px;
+      background:#e8eef7;
+    }
+    .module-name{font-size:13px;font-weight:600;line-height:1.3}
+    .module-sub{font-size:10px;color:var(--muted);margin-top:3px}
+    .right{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+    }
+    .lp{font-size:11px;color:var(--muted);min-width:34px}
+    select{
+      appearance:none;
+      border:none;
+      outline:none;
+      background:var(--card);
+      color:var(--text);
+      padding:8px 28px 8px 10px;
+      border-radius:12px;
+      font-size:11px;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow: 5px 5px 12px var(--shadow-dark),
+                  -5px -5px 12px var(--shadow-light);
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position:
+        calc(100% - 14px) 50%,
+        calc(100% - 9px) 50%;
+      background-size:5px 5px,5px 5px;
+      background-repeat:no-repeat;
+    }
+    select.status-done{color:var(--green)}
+    select.status-progress{color:var(--orange)}
+    select.status-notstarted{color:var(--muted)}
+    .semester-summary{
+      margin-top:auto;
+      padding:11px;
+      border-radius:16px;
+      box-shadow: inset 5px 5px 12px rgba(141,154,177,.22),
+                  inset -5px -5px 12px rgba(255,255,255,.82);
+    }
+    .summary-row{
+      display:flex;justify-content:space-between;gap:16px;
+      font-size:11px;margin:5px 0;
+    }
+    .summary{
+      margin-top:30px;
+      padding:26px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:24px;
+    }
+    .summary h3{margin-top:0}
+    .controls{
+      display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+    }
+    button{
+      border:none;cursor:pointer;border-radius:16px;
+      padding:12px 16px;font-weight:700;
+      background:var(--card);color:var(--text);
+      box-shadow: 6px 6px 14px var(--shadow-dark),
+                  -6px -6px 14px var(--shadow-light);
+    }
+    button:active{
+      box-shadow: inset 4px 4px 10px var(--shadow-dark),
+                  inset -4px -4px 10px var(--shadow-light);
+    }
+    .note{
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.5;
+    }
+    @media (max-width: 1100px){
+      .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .summary{grid-template-columns:1fr}
+      .overall{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width: 620px){
+      .page{padding:16px}
+      .hero,.semester-card,.summary{border-radius:22px}
+      .grid{grid-template-columns:1fr}
+      .overall{grid-template-columns:1fr 1fr;width:100%}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>Bachelor Informatik</h1>
+        <div class="subtitle">Индивидуальный Studienplan · 8 семестров · 184 LP</div>
+      </div>
+      <div class="overall">
+        <div class="stat"><strong id="overallDone">0</strong><span>LP завершено</span></div>
+        <div class="stat"><strong id="overallProgress">0</strong><span>LP в процессе</span></div>
+        <div class="stat"><strong id="overallRemaining">184</strong><span>LP не начато</span></div>
+        <div class="stat"><strong id="overallTotal">184</strong><span>LP в плане</span></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="overallBar"></div></div>
+      <div class="progress-label"><span>Общий прогресс</span><span id="overallPercent">0%</span></div>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot" style="background:#718096"></i>Не начато</span>
+      <span><i class="dot" style="background:#f2a84b"></i>В процессе</span>
+      <span><i class="dot" style="background:#3dbb7d"></i>Завершено</span>
+    </div>
+  </section>
+
+  <main class="grid" id="semesterGrid"></main>
+
+  <section class="summary">
+    <div>
+      <h3>Сводка</h3>
+      <div id="categorySummary"></div>
+    </div>
+    <div>
+      <h3>Управление</h3>
+      <div class="controls">
+        <button id="resetBtn">Сбросить статусы</button>
+        <button id="markPastBtn">1–4 семестр: завершено</button>
+        <button id="addSemesterBtn">+ Добавить семестр</button>
+        <button id="addModuleBtn">+ Добавить предмет</button>
+      </div>
+      <p class="note">
+        Статусы сохраняются автоматически в браузере. Для каждого семестра отдельно показываются завершенные,
+        текущие и оставшиеся LP.
+      </p>
+    </div>
+  </section>
+</div>
+
+<dialog id="moduleDialog" aria-labelledby="moduleDialogTitle">
+  <form id="moduleForm">
+    <h2 id="moduleDialogTitle">Добавить предмет</h2>
+    <label>Изначально запланированный семестр<select id="moduleOrigin" required aria-describedby="moduleOriginHint"></select></label>
+    <p id="moduleOriginHint" class="note">Это семестр по первоначальному плану. Если перенесёте предмет позже, здесь останется отметка о переносе.</p>
+    <label>Название предмета<input id="moduleName" required maxlength="200" /></label>
+    <label>Блок / подзаголовок<input id="moduleCategory" required maxlength="200" list="moduleCategories" placeholder="Например: Anwendungsfach · WS" /></label>
+    <datalist id="moduleCategories">
+      <option value="Pflicht Informatik"></option><option value="Mathematik"></option>
+      <option value="Anwendungsfach"></option><option value="Technische Informatik"></option>
+      <option value="Praktische Informatik"></option><option value="Grundlagen der Informatik"></option>
+      <option value="Praktikum"></option><option value="Nebenfach"></option><option value="Abschlussmodul"></option>
+    </datalist>
+    <label>Кредитные пункты (LP)<input id="moduleLp" type="number" min="0" max="999" step="0.5" required /></label>
+    <div class="controls"><button type="button" id="cancelModule">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
+  </form>
+</dialog>
+<script>
+// Module IDs (fourth field) are permanent: preserve them when renaming or moving a module.
+const semesters = [
+  {
+    title:"1. Semester", term:"WS", lp:32,
+    modules:[
+      ["Entwicklung von Softwaresystemen",8,"Pflicht Informatik","module-001"],
+      ["Elektrische und elektronische Grundlagen der Informatik",6,"Pflicht Informatik","module-002"],
+      ["Programmierpraktikum",4,"Pflicht Informatik","module-003"],
+      ["Mathematik IT-1 (Diskrete Mathematik)",8,"Mathematik","module-004"],
+      ["Fachübergreifendes Studium",6,"Nebenfach","module-005"]
+    ]
+  },
+  {
+    title:"2. Semester", term:"SS", lp:28,
+    modules:[
+      ["Algorithmieren und Programmieren",10,"Pflicht Informatik","module-006"],
+      ["Digitaltechnik",6,"Pflicht Informatik","module-007"],
+      ["Mathematik IT-2 (Lineare Algebra)",8,"Mathematik","module-008"],
+      ["Proseminar oder Praktikum",4,"Praktikum","module-009"]
+    ]
+  },
+  {
+    title:"3. Semester", term:"WS", lp:30,
+    modules:[
+      ["Theoretische Informatik",8,"Pflicht Informatik","module-010"],
+      ["Softwarepraktikum",8,"Pflicht Informatik","module-011"],
+      ["Mathematik IT-3 (Analysis)",8,"Mathematik","module-012"],
+      ["Elektrische Maschinen I",6,"Anwendungsfach","module-013"]
+    ]
+  },
+  {
+    title:"4. Semester", term:"SS", lp:18,
+    modules:[
+      ["Betriebssysteme I",8,"Pflicht Informatik","module-014"],
+      ["Digitaltechnik-Praktikum",4,"Pflicht Informatik","module-015"],
+      ["Wissenschaftliches Rechnen und Programmierung",6,"Praktische Mathematik","module-016"]
+    ]
+  },
+  {
+    title:"5. Semester", term:"WS", lp:26,
+    modules:[
+      ["Betriebssysteme II",6,"Technische Informatik · WS ungerader Jahre","module-017"],
+      ["Grundlagen der Rechnernetze",8,"Technische Informatik · WS","module-018"],
+      ["Datenbanken",6,"Praktische Informatik · WS + SS","module-019"],
+      ["Systemtheorie I",6,"Anwendungsfach","module-020"]
+    ]
+  },
+  {
+    title:"6. Semester", term:"SS", lp:20,
+    modules:[
+      ["Effiziente Algorithmen",8,"Grundlagen der Informatik · SS ungerader Jahre","module-021"],
+      ["Mikroelektronik: Entwurfsautomatisierung digitaler Schaltungen",6,"Technische Informatik · SS","module-022"],
+      ["Angewandte Modellierung und Systemsimulation",6,"Praktische Informatik · SS","module-023"]
+    ]
+  },
+  {
+    title:"7. Semester", term:"WS", lp:18,
+    modules:[
+      ["Verteilte und Parallele Systeme I",6,"Technische Informatik · WS","module-024"],
+      ["Compilerbau",8,"Grundlagen der Informatik · nach Ankündigung","module-025"],
+      ["Praktikum Betriebssysteme oder Verteilte Systeme",4,"Praktikum · nach Ankündigung","module-026"]
+    ]
+  },
+  {
+    title:"8. Semester", term:"Abschluss", lp:12,
+    modules:[
+      ["Bachelorarbeit",12,"Abschlussmodul","module-027"]
+    ]
+  }
+];
+
+const STORAGE_KEY = "btu-studienplan-status-v2";
+const MOVES_KEY = "btu-studienplan-moves-v2";
+const EXTRA_SEMESTERS_KEY = "btu-studienplan-extra-semesters-v1";
+// Frozen mapping from the plan before stable IDs. Never recompute from array positions.
+const LEGACY_MODULE_IDS = {
+  "0-0": "module-001",
+  "0-1": "module-002",
+  "0-2": "module-003",
+  "0-3": "module-004",
+  "0-4": "module-005",
+  "1-0": "module-006",
+  "1-1": "module-007",
+  "1-2": "module-008",
+  "1-3": "module-009",
+  "2-0": "module-010",
+  "2-1": "module-011",
+  "2-2": "module-012",
+  "2-3": "module-013",
+  "3-0": "module-014",
+  "3-1": "module-015",
+  "3-2": "module-016",
+  "4-0": "module-017",
+  "4-1": "module-018",
+  "4-2": "module-019",
+  "4-3": "module-020",
+  "5-0": "module-021",
+  "5-1": "module-022",
+  "5-2": "module-023",
+  "6-0": "module-024",
+  "6-1": "module-025",
+  "6-2": "module-026",
+  "7-0": "module-027"
+};
+function loadModuleState(key, legacyKey){
+  const current = localStorage.getItem(key);
+  if(current !== null) return JSON.parse(current);
+  const previous = JSON.parse(localStorage.getItem(legacyKey) || "{}");
+  const migrated = {};
+  for(const [oldId, id] of Object.entries(LEGACY_MODULE_IDS)){
+    if(Object.prototype.hasOwnProperty.call(previous, oldId)) migrated[id] = previous[oldId];
+  }
+  // Keep the original data as a backup; writing even an empty object marks migration complete.
+  localStorage.setItem(key, JSON.stringify(migrated));
+  return migrated;
+}
+const saved = loadModuleState(STORAGE_KEY, "btu-studienplan-status-v1");
+const moves = loadModuleState(MOVES_KEY, "btu-studienplan-moves-v1");
+let extraSemesterCount = Number(localStorage.getItem(EXTRA_SEMESTERS_KEY) || 0);
+const grid = document.getElementById("semesterGrid");
+const MODULES_KEY = "btu-studienplan-modules-v1";
+const moduleChanges = JSON.parse(localStorage.getItem(MODULES_KEY) || '{"edited":{},"added":[],"deleted":[]}');
+const moduleDialog = document.getElementById("moduleDialog");
+let editingId = null;
+moduleChanges.origins ||= {};
+
+function persistModules(){
+  localStorage.setItem(MODULES_KEY, JSON.stringify(moduleChanges));
+}
+
+function openModuleEditor(item){
+  editingId = item ? item.id : null;
+  const originSelect = document.getElementById("moduleOrigin");
+  originSelect.replaceChildren();
+  semesterList().forEach((semester,index)=>{
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = `${semester.title} · ${semesterDate(index,semester.term)}`;
+    originSelect.appendChild(option);
+  });
+  originSelect.value = item ? item.origin : 0;
+  document.getElementById("moduleDialogTitle").textContent = item ? "Редактировать предмет" : "Добавить предмет";
+  document.getElementById("moduleName").value = item ? item.module[0] : "";
+  document.getElementById("moduleCategory").value = item ? item.module[2] : "";
+  document.getElementById("moduleLp").value = item ? item.module[1] : 6;
+  moduleDialog.showModal();
+  document.getElementById(item ? "moduleName" : "moduleOrigin").focus();
+}
+
+document.getElementById("addModuleBtn").addEventListener("click",()=>openModuleEditor(null));
+document.getElementById("cancelModule").addEventListener("click",()=>moduleDialog.close());
+document.getElementById("moduleForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const name = document.getElementById("moduleName").value.trim();
+  const category = document.getElementById("moduleCategory").value.trim();
+  const lp = Number(document.getElementById("moduleLp").value);
+  const origin = Number(document.getElementById("moduleOrigin").value);
+  if(!Number.isInteger(origin) || origin<0 || origin>=semesterList().length) return;
+  if(!name || !category || !Number.isFinite(lp) || lp<0) return;
+  const id = editingId || `custom-${crypto.randomUUID()}`;
+  const module = [name,lp,category,id];
+  if(editingId){
+    moduleChanges.edited[id] = module;
+    moduleChanges.origins[id] = origin;
+  }
+  else moduleChanges.added.push({id,origin,module});
+  persistModules();
+  moduleDialog.close();
+  build();
+});
+
+function addModuleActions(row,item){
+  const actions = document.createElement("details");
+  actions.className = "module-actions";
+  const trigger = document.createElement("summary");
+  trigger.textContent = "⋮";
+  trigger.setAttribute("aria-label",`Действия: ${item.module[0]}`);
+  const menu = document.createElement("div");
+  menu.className = "module-menu";
+  const edit = document.createElement("button");
+  edit.textContent = "Редактировать";
+  edit.addEventListener("click",()=>{
+    actions.open = false;
+    openModuleEditor(item);
+  });
+  const remove = document.createElement("button");
+  remove.className = "delete";
+  remove.textContent = "Удалить";
+  remove.addEventListener("click",()=>{
+    actions.open = false;
+    if(!confirm(`Удалить предмет «${item.module[0]}» из плана?`)) return;
+    moduleChanges.deleted.push(item.id);
+    persistModules();
+    build();
+  });
+  actions.addEventListener("pointerdown",event=>event.stopPropagation());
+  actions.addEventListener("dragstart",event=>event.preventDefault());
+  actions.addEventListener("toggle",()=>{
+    if(actions.open) document.querySelectorAll(".module-actions[open]").forEach(other=>{
+      if(other!==actions) other.open = false;
+    });
+  });
+  menu.append(edit,remove);
+  actions.append(trigger,menu);
+  row.appendChild(actions);
+}
+document.addEventListener("click",event=>{
+  document.querySelectorAll(".module-actions[open]").forEach(menu=>{
+    if(!menu.contains(event.target)) menu.open = false;
+  });
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape") document.querySelectorAll(".module-actions[open]").forEach(menu=>menu.open=false);
+});
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+
+function statusLabel(value){
+  if(value==="done") return "✓ Завершено";
+  if(value==="progress") return "◐ В процессе";
+  return "○ Не начато";
+}
+
+function categoryClass(category){
+  if(category.includes("Abschluss")) return "final";
+  if(category.includes("Technische Informatik")) return "technical";
+  if(category.includes("Grundlagen der Informatik")) return "foundations";
+  if(category.includes("Praktische Informatik") || category.includes("Praktikum")) return "practice";
+  if(category.includes("Mathematik")) return "math";
+  if(category.includes("Anwendungsfach")) return "application";
+  if(category.includes("Nebenfach")) return "minor";
+  return "core";
+}
+
+function semesterList(){
+  const list = [...semesters];
+  for(let i=0; i<extraSemesterCount; i++){
+    const index = semesters.length+i;
+    list.push({title:`${index+1}. Semester`,term:index%2===0?"WS":"SS",lp:0,modules:[]});
+  }
+  return list;
+}
+
+function ageLabel(age){
+  const lastTwo = age%100;
+  const last = age%10;
+  if(lastTwo>=11 && lastTwo<=14) return `${age} лет`;
+  if(last===1) return `${age} год`;
+  if(last>=2 && last<=4) return `${age} года`;
+  return `${age} лет`;
+}
+
+function semesterDate(si, originalTerm){
+  const studyYear = 2024+Math.floor(si/2);
+  const age = 28+Math.floor(si/2);
+  if(si%2===0){
+    const nextYear = String(studyYear+1).slice(-2);
+    return `WS ${studyYear}/${nextYear} · ${ageLabel(age)}`;
+  }
+  const prefix = originalTerm==="Abschluss" ? "Abschluss · " : "";
+  return `${prefix}SS ${studyYear+1} · ${ageLabel(age)}`;
+}
+
+function allModules(){
+  const base = semesters.flatMap((sem, si)=>sem.modules.map(module=>({
+    id:module[3], origin:si, module
+  })));
+  return [...base,...moduleChanges.added]
+    .filter(item=>!moduleChanges.deleted.includes(item.id))
+    .map(item=>({...item,origin:moduleChanges.origins[item.id] ?? item.origin,module:moduleChanges.edited[item.id] || item.module}));
+}
+
+function currentSemester(item){
+  return Object.prototype.hasOwnProperty.call(moves,item.id) ? Number(moves[item.id]) : item.origin;
+}
+
+function activeModuleRow(item, semesterIndex){
+  const m = item.module;
+  const status = saved[item.id] || "notstarted";
+  const row = document.createElement("div");
+  row.className = `module category-${categoryClass(m[2])}`;
+  row.draggable = true;
+  row.dataset.moduleId = item.id;
+  row.title = "Перетащите предмет в другой семестр";
+  row.innerHTML = `
+    <div>
+      <div class="module-name">${escapeHtml(m[0])}</div>
+      <div class="module-sub">${escapeHtml(m[2])}</div>
+    </div>
+    <div class="right">
+      <span class="lp">${m[1]} LP</span>
+      <select data-key="${item.id}" data-sem="${semesterIndex}" data-lp="${m[1]}" class="status-${status}">
+        <option value="notstarted" ${status==="notstarted"?"selected":""}>○ Не начато</option>
+        <option value="progress" ${status==="progress"?"selected":""}>◐ В процессе</option>
+        <option value="done" ${status==="done"?"selected":""}>✓ Завершено</option>
+      </select>
+    </div>`;
+  row.addEventListener("dragstart",e=>{
+    e.dataTransfer.setData("text/plain",item.id);
+    e.dataTransfer.effectAllowed = "move";
+    requestAnimationFrame(()=>row.classList.add("dragging"));
+  });
+  row.addEventListener("dragend",()=>row.classList.remove("dragging"));
+  addModuleActions(row,item);
+  return row;
+}
+
+function ghostModuleRow(item, targetIndex){
+  const m = item.module;
+  const row = document.createElement("div");
+  row.className = `module module-ghost category-${categoryClass(m[2])}`;
+  row.innerHTML = `
+    <div>
+      <div class="module-name">${escapeHtml(m[0])}</div>
+      <div class="module-sub">${escapeHtml(m[2])}</div>
+      <div class="ghost-note">Перенесено в ${targetIndex+1}. Semester</div>
+    </div>
+    <div class="right"><span class="lp">${m[1]} LP · первоначальный план</span></div>`;
+  addModuleActions(row,item);
+  return row;
+}
+
+function build(){
+  grid.innerHTML = "";
+  const visibleSemesters = semesterList();
+  const modules = allModules();
+  const totalLp = modules.reduce((sum,item)=>sum+item.module[1],0);
+  document.querySelector(".subtitle").textContent = `Индивидуальный Studienplan · ${visibleSemesters.length} семестров · ${totalLp} LP`;
+  visibleSemesters.forEach((sem, si)=>{
+    const active = modules.filter(item=>currentSemester(item)===si);
+    const semesterLp = active.reduce((sum,item)=>sum+item.module[1],0);
+    const card = document.createElement("section");
+    card.className = "semester-card";
+    card.dataset.semester = si;
+    card.innerHTML = `
+      <div class="semester-head">
+        <div>
+          <h2>${sem.title}</h2>
+          <div class="semester-meta">${semesterDate(si,sem.term)}</div>
+        </div>
+        <div class="lp-badge">${semesterLp} LP</div>
+      </div>
+      <div class="modules"></div>
+      <div class="semester-summary">
+        <div class="summary-row"><span>Завершено</span><strong id="done-${si}">0 LP</strong></div>
+        <div class="summary-row"><span>В процессе</span><strong id="progress-${si}">0 LP</strong></div>
+        <div class="summary-row"><span>Осталось</span><strong id="remaining-${si}">${semesterLp} LP</strong></div>
+      </div>
+    `;
+    const wrap = card.querySelector(".modules");
+    modules.filter(item=>item.origin===si).forEach(item=>{
+      const target = currentSemester(item);
+      wrap.appendChild(target===si ? activeModuleRow(item,si) : ghostModuleRow(item,target));
+    });
+    modules.filter(item=>item.origin!==si && currentSemester(item)===si)
+      .forEach(item=>wrap.appendChild(activeModuleRow(item,si)));
+
+    card.addEventListener("dragover",e=>{
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      card.classList.add("drop-target");
+    });
+    card.addEventListener("dragleave",e=>{
+      if(!card.contains(e.relatedTarget)) card.classList.remove("drop-target");
+    });
+    card.addEventListener("drop",e=>{
+      e.preventDefault();
+      card.classList.remove("drop-target");
+      const id = e.dataTransfer.getData("text/plain");
+      const item = modules.find(entry=>entry.id===id);
+      if(!item) return;
+      moves[id]=si;
+      localStorage.setItem(MOVES_KEY,JSON.stringify(moves));
+      build();
+    });
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll("select").forEach(sel=>{
+    sel.addEventListener("change", e=>{
+      const s = e.target;
+      saved[s.dataset.key] = s.value;
+      s.className = `status-${s.value}`;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      updateTotals();
+    });
+  });
+  updateTotals();
+}
+
+function updateTotals(){
+  let allDone=0, allProgress=0;
+  const visibleSemesters = semesterList();
+  const modules = allModules();
+  visibleSemesters.forEach((sem, si)=>{
+    let done=0, progress=0;
+    const active = modules.filter(item=>currentSemester(item)===si);
+    active.forEach(item=>{
+      const st = saved[item.id] || "notstarted";
+      if(st==="done") done += item.module[1];
+      if(st==="progress") progress += item.module[1];
+    });
+    const semesterLp = active.reduce((sum,item)=>sum+item.module[1],0);
+    document.getElementById(`done-${si}`).textContent = `${done} LP`;
+    document.getElementById(`progress-${si}`).textContent = `${progress} LP`;
+    document.getElementById(`remaining-${si}`).textContent = `${semesterLp-done-progress} LP`;
+    allDone += done;
+    allProgress += progress;
+  });
+  const total = modules.reduce((sum,item)=>sum+item.module[1],0);
+  document.getElementById("overallTotal").textContent = total;
+  const summary = document.getElementById("categorySummary");
+  summary.replaceChildren();
+  const categories = new Map();
+  modules.forEach(item=>{
+    const category = item.module[2].split("·")[0].trim();
+    categories.set(category,(categories.get(category)||0)+item.module[1]);
+  });
+  for(const [category,lp] of [...categories,["Всего в плане",total]]){
+    const row = document.createElement("div");
+    row.className = "summary-row";
+    const label = document.createElement("span");
+    label.textContent = category;
+    const value = document.createElement("strong");
+    value.textContent = `${lp} LP`;
+    row.append(label,value);
+    summary.appendChild(row);
+  }
+  const remaining = total-allDone-allProgress;
+  document.getElementById("overallDone").textContent = allDone;
+  document.getElementById("overallProgress").textContent = allProgress;
+  document.getElementById("overallRemaining").textContent = remaining;
+  const pct = total ? Math.round(allDone/total*100) : 0;
+  document.getElementById("overallBar").style.width = pct+"%";
+  document.getElementById("overallPercent").textContent = pct+"%";
+}
+
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(confirm("Сбросить все статусы?")){
+    Object.keys(saved).forEach(k=>delete saved[k]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    build();
+  }
+});
+
+document.getElementById("markPastBtn").addEventListener("click", ()=>{
+  allModules().filter(item=>currentSemester(item)<4)
+    .forEach(item=>saved[item.id]="done");
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  build();
+});
+
+document.getElementById("addSemesterBtn").addEventListener("click",()=>{
+  extraSemesterCount++;
+  localStorage.setItem(EXTRA_SEMESTERS_KEY,String(extraSemesterCount));
+  build();
+  grid.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"});
+});
+
+build();
+</script>
+</body>
+</html>
