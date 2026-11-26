@@ -277,6 +277,24 @@
       <span><i class="dot" style="background:#f2a84b"></i>В процессе</span>
       <span><i class="dot" style="background:#3dbb7d"></i>Завершено</span>
     </div>
+    <details id="cloudPanel" class="note">
+      <summary>Синхронизация и резервная копия</summary>
+      <p id="cloudStatus" role="status">Изменения сохраняются в этом браузере.</p>
+      <form id="cloudLogin" hidden>
+        <label>Почта <input type="email" name="email" autocomplete="username" required></label>
+        <label>Пароль <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">Войти</button>
+      </form>
+      <div class="controls">
+        <button id="cloudRetry" hidden>Синхронизировать</button>
+        <button id="cloudLogout" hidden>Выйти</button>
+        <button id="cloudUseRemote" hidden>Загрузить облачную версию</button>
+        <button id="cloudUseLocal" hidden>Сохранить версию этого устройства</button>
+        <button id="planExport">Скачать копию</button>
+        <button id="planImport">Загрузить копию из файла</button>
+        <input id="planFile" type="file" accept=".json,application/json" hidden>
+      </div>
+    </details>
   </section>
 
   <main class="grid" id="semesterGrid"></main>
@@ -295,8 +313,7 @@
         <button id="addModuleBtn">+ Добавить предмет</button>
       </div>
       <p class="note">
-        Статусы сохраняются автоматически в браузере. Для каждого семестра отдельно показываются завершенные,
-        текущие и оставшиеся LP.
+        Для каждого семестра отдельно показываются завершенные, текущие и оставшиеся LP.
       </p>
     </div>
   </section>
@@ -319,6 +336,7 @@
     <div class="controls"><button type="button" id="cancelModule">Отмена</button><button type="submit" class="primary">Сохранить</button></div>
   </form>
 </dialog>
+<script src="./cloud-config.js"></script>
 <script>
 // Module IDs (fourth field) are permanent: preserve them when renaming or moving a module.
 const semesters = [
@@ -436,18 +454,18 @@ function loadModuleState(key, legacyKey){
   localStorage.setItem(key, JSON.stringify(migrated));
   return migrated;
 }
-const saved = loadModuleState(STORAGE_KEY, "btu-studienplan-status-v1");
-const moves = loadModuleState(MOVES_KEY, "btu-studienplan-moves-v1");
+let saved = loadModuleState(STORAGE_KEY, "btu-studienplan-status-v1");
+let moves = loadModuleState(MOVES_KEY, "btu-studienplan-moves-v1");
 let extraSemesterCount = Number(localStorage.getItem(EXTRA_SEMESTERS_KEY) || 0);
 const grid = document.getElementById("semesterGrid");
 const MODULES_KEY = "btu-studienplan-modules-v1";
-const moduleChanges = JSON.parse(localStorage.getItem(MODULES_KEY) || '{"edited":{},"added":[],"deleted":[]}');
+let moduleChanges = JSON.parse(localStorage.getItem(MODULES_KEY) || '{"edited":{},"added":[],"deleted":[]}');
 const moduleDialog = document.getElementById("moduleDialog");
 let editingId = null;
 moduleChanges.origins ||= {};
 
 function persistModules(){
-  localStorage.setItem(MODULES_KEY, JSON.stringify(moduleChanges));
+  persistPlan();
 }
 
 function openModuleEditor(item){
@@ -694,7 +712,7 @@ function build(){
       const item = modules.find(entry=>entry.id===id);
       if(!item) return;
       moves[id]=si;
-      localStorage.setItem(MOVES_KEY,JSON.stringify(moves));
+      persistPlan();
       build();
     });
     grid.appendChild(card);
@@ -705,7 +723,7 @@ function build(){
       const s = e.target;
       saved[s.dataset.key] = s.value;
       s.className = `status-${s.value}`;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      persistPlan();
       updateTotals();
     });
   });
@@ -762,7 +780,7 @@ function updateTotals(){
 document.getElementById("resetBtn").addEventListener("click", ()=>{
   if(confirm("Сбросить все статусы?")){
     Object.keys(saved).forEach(k=>delete saved[k]);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    persistPlan();
     build();
   }
 });
@@ -770,18 +788,43 @@ document.getElementById("resetBtn").addEventListener("click", ()=>{
 document.getElementById("markPastBtn").addEventListener("click", ()=>{
   allModules().filter(item=>currentSemester(item)<4)
     .forEach(item=>saved[item.id]="done");
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  persistPlan();
   build();
 });
 
 document.getElementById("addSemesterBtn").addEventListener("click",()=>{
   extraSemesterCount++;
-  localStorage.setItem(EXTRA_SEMESTERS_KEY,String(extraSemesterCount));
+  persistPlan();
   build();
   grid.lastElementChild.scrollIntoView({behavior:"smooth",block:"center"});
 });
 
+function planSnapshot(){
+  return { saved, moves, extraSemesterCount, moduleChanges };
+}
+
+function savePlanLocally(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  localStorage.setItem(MOVES_KEY, JSON.stringify(moves));
+  localStorage.setItem(EXTRA_SEMESTERS_KEY, String(extraSemesterCount));
+  localStorage.setItem(MODULES_KEY, JSON.stringify(moduleChanges));
+}
+
+function persistPlan(){
+  savePlanLocally();
+  window.requestPlanSync?.();
+}
+
+function replacePlan(snapshot){
+  ({ saved, moves, extraSemesterCount, moduleChanges } = snapshot);
+  moduleChanges.origins ||= {};
+  if(moduleDialog.open) moduleDialog.close();
+  savePlanLocally();
+  build();
+}
+
 build();
 </script>
+<script src="./cloud-sync.js"></script>
 </body>
 </html>
